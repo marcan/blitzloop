@@ -42,14 +42,15 @@ def redirect(url):
 
 @hook("before_request")
 def pre_req():
-    request.lang = request.get_cookie('lang')
-    if not request.lang or request.lang not in LANGUAGES:
-        request.lang = 'en-gb'
+    lang = request.get_cookie('lang')
+    if not lang or lang not in LANGUAGES:
+        lang = 'en-gb'
         response.set_cookie("lang", "en-gb", path="/")
-    if "-" in request.lang:
-        request.lc = request.lang.split("-")[0]
+    request.lang = lang
+    if "-" in lang:
+        request.lc = lang.split("-")[0]
     else:
-        request.lc = request.lang
+        request.lc = lang
     request.latin = request.get_cookie('latin') == "1"
 
 @route("/cfg/latin/<val:int>")
