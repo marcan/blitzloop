@@ -19,7 +19,7 @@
 import os
 import threading
 
-from blitzloop.song import Song
+from blitzloop.song import Song, ParseError
 
 
 class SongDatabase(object):
@@ -34,9 +34,12 @@ class SongDatabase(object):
                     continue
                 path = os.path.join(dirpath, name)
                 print(path)
-                song = Song(path)
-                song.id = len(self.songs)
-                self.songs.append(song)
+                try:
+                    song = Song(path)
+                    song.id = len(self.songs)
+                    self.songs.append(song)
+                except ParseError as e:
+                    print("ERROR: ", str(e))
 
 class SongQueueEntry(object):
     def __init__(self, song):
