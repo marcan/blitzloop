@@ -70,7 +70,7 @@ class Player(object):
                     self.mpv.set_property("video-sync", "display-vdrop")
                 else:
                     self.mpv.set_property("video-sync", "display-desync")
-                self.mpv.set_property("display-fps", display.fps or opts.fps)
+                self.mpv.set_property("display-fps-override", display.fps or opts.fps)
                 def gpa(name):
                     return display.get_proc_address(name)
                 self.gl = mpv.OpenGLRenderContext(self.mpv, gpa,
