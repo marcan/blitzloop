@@ -5,30 +5,23 @@ import sys
 from setuptools import setup, find_packages
 from setuptools.extension import Extension
 
-try:
-    from Cython.Build import cythonize
-    USE_CYTHON = True
-except ImportError:
-    USE_CYTHON = False
+import pkgconfig
+from Cython.Build import cythonize
 
-ext = 'pyx' if USE_CYTHON else 'c'
+if not pkgconfig.exists('jack'):
+    raise RuntimeError('jack is required but not found')
+
 extensions=[
     Extension('blitzloop._audio',
-        ['blitzloop/_audio.%s' % ext], libraries=['jack']),
+        ['blitzloop/_audio.pyx'], libraries=['jack']),
 ]
-if USE_CYTHON:
-    extensions=cythonize(extensions, force=True)
-
+extensions=cythonize(extensions, force=True)
+pkgconfig.configure_extension(extensions[0], 'jack')
 # res_files = []
 # for dirpath, dirname, files in os.walk('blitzloop/res'):
 #     for fn in files:
 #         res_files.append(os.path.join(dirpath, fn))
 # print res_files
-
-if sys.version_info[0] >= 3:
-    extra_requires = []
-else:
-    extra_requires = ['3to2']
 
 setup(
         name='blitzloop',
@@ -41,8 +34,8 @@ setup(
                 'blitzloop-single = blitzloop.play:entry',
             ]
         },
-        setup_requires=extra_requires,
-        install_requires=extra_requires + [
+        setup_requires=['cython', 'pkgconfig'],
+        install_requires=[
             'ConfigArgParse',
             'Pillow',
             'bottle',
@@ -52,6 +45,7 @@ setup(
             'pympv>=0.6.0',
             'pyopengl',
             'jaconv',
+            'glfw',
         ],
         include_package_data=True,
         zip_safe=False,
