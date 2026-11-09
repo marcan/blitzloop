@@ -112,9 +112,8 @@ class Display(BaseDisplay):
         self.y = y
 
     def _on_reshape(self, window, width, height):
-        self.win_width = width
-        self.win_height = height
-        self.gl.glViewport(0, 0, width, height)
+        self.win_width, self.win_height = glfw.get_framebuffer_size(self.window)
+        self.gl.glViewport(0, 0, self.win_width, self.win_height)
         self.set_aspect(self.aspect)
 
     def _on_keyboard(self, window, key, scancode, action, mods):
