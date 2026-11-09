@@ -45,7 +45,7 @@ def init_argparser():
         '--display', default="glfw",
         help='Choose a display backend')
     parser.add_argument(
-        '--mpv-audio-device', default="jack",
+        '--mpv-audio-device', default="pulse",
         help='Audio output driver and device for libmpv')
     parser.add_argument(
         '--mpv-ao', default=None,
