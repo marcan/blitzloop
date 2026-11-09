@@ -57,10 +57,10 @@ cdef extern from "jack/jack.h":
 class AudioEngineError(Exception):
     pass
 
-cdef int _process_cb(jack_nframes_t nframes, void *arg) nogil:
+cdef int _process_cb(jack_nframes_t nframes, void *arg) noexcept nogil:
     return (<AudioEngine>arg).process(nframes)
 
-cdef void _shutdown_cb(void *arg) nogil:
+cdef void _shutdown_cb(void *arg) noexcept nogil:
     puts("JACK shutdown called, dying rudely\n")
     _exit(1)
 
@@ -119,7 +119,7 @@ cdef class AudioEngine:
         jack_connect(self.client, jack_port_name(self.out_l), "system:playback_1")
         jack_connect(self.client, jack_port_name(self.out_r), "system:playback_2")
 
-    cdef int process(self, jack_nframes_t nframes) nogil:
+    cdef int process(self, jack_nframes_t nframes) noexcept nogil:
         cdef float *i_mic[32]
         cdef int i, j
 
