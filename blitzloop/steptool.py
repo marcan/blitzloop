@@ -63,8 +63,8 @@ def render():
         mpv.poll()
         yield None
 
-def round_beat(b):
-    return song.MixedFraction(int(round(opts.quant * float(b))))
+def round_beat(b, quant):
+    return song.MixedFraction(int(round(quant * float(b))), quant)
 
 def save_and_quit():
     d = s.dump()
@@ -73,45 +73,68 @@ def save_and_quit():
     mpv.shutdown()
     os._exit(0)
 
+def do_beat(beat, quant):
+    global step, compound, cur_beat, cidx
+    if compound is not None:
+        now = round_beat(beat, quant)
+        if now < cur_beat:
+            now = cur_beat
+        time = now - cur_beat
+        cur_beat = now
+        compound.timing.append(time)
+        print(time, end=' ')
+        sys.stdout.flush()
+        if len(compound.timing) < (compound.steps-1):
+            step += 1
+            return
+        elif len(compound.timing) == (compound.steps-1):
+            step += 0.5
+        else:
+            step += 0.5
+            compound = None
+            cidx += 1
+            if cidx >= len(s.compounds):
+                save_and_quit()
+            print()
+    if compound is None:
+        start = round_beat(beat, quant)
+        cur_beat = start
+        compound = s.compounds[cidx]
+        compound.start = start
+        compound.timing = []
+        compound.start_step = step
+        print(start, " ", end=' ')
+        sys.stdout.flush()
+        if compound.steps == 1:
+            step += 0.5
+        else:
+            step += 1
+
 def key(k):
     global step, compound, cur_beat, cidx
     song_time = mpv.get_song_time() or 0
     beat = s.timing.time2beat(song_time)
     if k == ' ':
-        if compound is not None:
-            time = song.MixedFraction(round_beat(beat - cur_beat), opts.quant)
-            cur_beat += time
-            compound.timing.append(time)
-            print(time, end=' ')
-            sys.stdout.flush()
-            if len(compound.timing) < (compound.steps-1):
-                step += 1
-                return
-            elif len(compound.timing) == (compound.steps-1):
-                step += 0.5
-            else:
-                step += 0.5
-                compound = None
-                cidx += 1
-                if cidx >= len(s.compounds):
-                    save_and_quit()
-                print()
-        if compound is None:
-            start = song.MixedFraction(round_beat(beat), opts.quant)
-            cur_beat = start
-            compound = s.compounds[cidx]
-            compound.start = start
-            compound.timing = []
-            compound.start_step = step
-            print(start, " ", end=' ')
-            sys.stdout.flush()
-            if compound.steps == 1:
-                step += 0.5
-            else:
-                step += 1
+        do_beat(beat, opts.quant)
+    elif k == '1':
+        do_beat(beat, 1)
+    elif k == '2':
+        do_beat(beat, 2)
+    elif k == '3':
+        do_beat(beat, 3)
+    elif k == '4':
+        do_beat(beat, 4)
+    elif k == '5':
+        do_beat(beat, 5)
+    elif k == '6':
+        do_beat(beat, 6)
+    elif k == '7':
+        do_beat(beat, 7)
+    elif k == '8':
+        do_beat(beat, 8)
     elif k == 'KEY_ENTER':
         if compound and len(compound.timing) == (compound.steps - 1):
-            time = song.MixedFraction(round_beat(beat - cur_beat), opts.quant)
+            time = round_beat(beat - cur_beat, opts.quant)
             compound.timing.append(time)
             step += 0.5
             compound = None

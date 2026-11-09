@@ -100,7 +100,7 @@ class DisplayLine(object):
         l.end = self.end
         l.ascender = self.ascender
         l.descender = self.descender
-        l.molecules = self.molecules
+        l.molecules = list(self.molecules)
         l.layout_options = dict(self.layout_options)
 
         l.want_row = self.want_row

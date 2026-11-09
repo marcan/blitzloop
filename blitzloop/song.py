@@ -38,7 +38,7 @@ class Particle(object):
     def steps(self):
         return 1
 
-    def __unicode__(self):
+    def __str__(self):
             return "'%s'" % self.text
 
 class Atom(Particle):
@@ -55,7 +55,7 @@ class Atom(Particle):
         else:
             return sum(r.steps for r in self.particles)
 
-    def __unicode__(self):
+    def __str__(self):
         if self.particles is None:
             return "'%s'" % self.text
         else:
@@ -81,7 +81,7 @@ class Molecule(object):
     def has_ruby(self):
         return any(atom.particles for atom in self.atoms)
 
-    def __unicode__(self):
+    def __str__(self):
         return "Molecule<[%r]" % self.steps + " ".join(map(str, self.atoms)) + ">"
 
 class JapaneseMolecule(Molecule):
@@ -149,7 +149,7 @@ class JapaneseMolecule(Molecule):
                     continue
             if in_particle:
                 particle_text += c
-            elif c in self.COMBINE_CHARS and not in_escape and self.atoms:
+            elif c in self.COMBINE_CHARS and self.atoms:
                 if in_furi:
                     self.atoms[-1].particles[-1].text += c
                 else:
@@ -162,7 +162,7 @@ class JapaneseMolecule(Molecule):
                 self.atoms[-1].particles.append(Particle(c))
             else:
                 self.atoms.append(Atom(c))
-                if c not in self.COMBINE_CHARS or in_escape:
+                if c not in self.COMBINE_CHARS:
                     first_combinable = False
             in_escape = False
             assert not (first_combinable and len(self.atoms) > 1)
@@ -176,6 +176,7 @@ class JapaneseMolecule(Molecule):
 
 class RomajiMolecule(Molecule):
     SPACE = " "
+    ALPHABET = "abcdefghijklmnopqrstuvwxyz"
 
     def parse(self, source):
         self.atoms = []
@@ -217,9 +218,13 @@ class RomajiMolecule(Molecule):
             if in_particle:
                 group_text += c
                 last_consonant = None
-            elif c.lower() not in "abcdefghijklmnopqrstuvwxyz" and not in_escape and self.atoms:
-                self.atoms[-1].text += c
-                last_consonant = None
+            elif c.lower() not in self.ALPHABET:
+                if self.atoms:
+                    self.atoms[-1].text += c
+                    last_consonant = None
+                else:
+                    self.atoms.append(Atom(c))
+                    last_consonant = "-"
             elif c.lower() in "aiueo":
                 if last_consonant is not None:
                     self.atoms[-1].text += c
@@ -235,7 +240,7 @@ class RomajiMolecule(Molecule):
                     last_consonant = c
             elif last_consonant is not None:
                 pair = last_consonant + c
-                if pair.lower() in ("sh", "ts", "ch", "dz") or c.lower() == "y":
+                if pair.lower() in ("sh", "ts", "ch", "dz") or c.lower() == "y" or last_consonant == "-":
                     self.atoms[-1].text += c
                 else:
                     self.atoms.append(Atom(c))
@@ -774,7 +779,7 @@ class Song(object):
                         raise ParseError("%d: Duration mismatch: %d!=%d (%s) (%s)" % (lineno, first.steps, val.steps, str(first), str(val)))
                 if compound.timing is not None:
                     if compound.timing and compound.steps != len(compound.timing):
-                        raise ParseError("%d: Timing line length mismatch: %d!=%d" % (lineno, len(compound.timing), compound.steps))
+                        raise ParseError("%d: Timing line length mismatch: %d!=%d (%s)" % (lineno, len(compound.timing), compound.steps, str(list(compound.values())[0])))
                 else:
                     compound.start = self.fake_time
                     self.fake_time += compound.steps
@@ -802,7 +807,7 @@ class Song(object):
                 if compound:
                     first = compound[list(compound.keys())[0]]
                     if compound.timing and first.steps != len(compound.timing):
-                        raise ParseError("%d: Timing line length mismatch: %d!=%d" % (lineno, len(compound.timing), compound.steps))
+                        raise ParseError("%d: Timing line length mismatch: %d!=%d (%s)" % (lineno, len(compound.timing), compound.steps, str(list(compound.values())[0])))
                 continue
 
             if tag not in self.formats:
