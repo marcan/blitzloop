@@ -123,7 +123,10 @@ class Display(BaseDisplay):
             if key in self.KEYMAP:
                 key = self.KEYMAP[key]
             else:
-                key = chr(key).lower()
+                try:
+                    key = chr(key).lower()
+                except ValueError:
+                    return
             self.kbd_handler(key)
         elif key == glfw.KEY_ESCAPE:
             if self.exit_handler:
