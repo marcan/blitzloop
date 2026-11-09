@@ -42,7 +42,7 @@ def init_argparser():
         '--fullscreen', default=False, action='store_true',
         help='run blitzloop fullscreen')
     parser.add_argument(
-        '--display', default="glut",
+        '--display', default="glfw",
         help='Choose a display backend')
     parser.add_argument(
         '--mpv-audio-device', default="jack",
