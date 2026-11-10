@@ -933,6 +933,14 @@ class Song(object):
             else:
                 return ["Ch %d" % (i+1) for i in range(self.channels)]
 
+    @property
+    def unpitched_channels(self):
+        r = set()
+        for i, n in enumerate(self.channel_names):
+            if "perc" in n.lower() or "drum" in n.lower():
+                r.add(i)
+        return r
+
     def get_lyric_snippet(self, variant_id, length=100):
         variant = self.variants[variant_id]
         tags = set(i for i in variant.tag_list if variant.tags[i].edge == TagInfo.BOTTOM)

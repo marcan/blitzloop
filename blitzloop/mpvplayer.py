@@ -47,6 +47,7 @@ class Player(object):
         self.mpv.set_property("fs", True)
         if opts.mpv_ao == "jack":
             self.mpv.set_property("jack-autostart", "yes")
+        # Replaced later, dummy for ao init to be 2ch always
         self.mpv.set_property("af", '@lavfi:lavfi="pan=stereo|c0=c0|c1=c1",@rb:rubberband=pitch=speed')
         if opts.mpv_options:
             for opt in shlex.split(opts.mpv_options):
@@ -151,6 +152,11 @@ class Player(object):
         assert ch == 1 or (ch % 2 == 0)
         self.channels = ((ch + 1) // 2) - 1
         self.volumes = [0] * self.channels
+        self.unpitched_channels = song.unpitched_channels
+        if self.unpitched_channels:
+            self.mpv.set_property("af", '@lavfi:lavfi="pan=4C|c0=c0|c1=c1|c2=c2|c3=c3",@rbp:lavfi="asplit=2[a][b],[a]channelmap=0|1:stereo,rubberband=pitchq=quality[aq],[b]channelmap=2|3:stereo[bq],[aq][bq]amix",@rb:rubberband')
+        else:
+            self.mpv.set_property("af", '@lavfi:lavfi="pan=stereo|c0=c0|c1=c1",@rb:rubberband=pitch=quality')
         self._update_matrix(True)
 
         if self.rendering:
@@ -202,7 +208,11 @@ class Player(object):
 
     def set_pitch(self, pitch):
         if self.pitch != pitch:
-            self.mpv.command("af-command", "rb", "set-pitch", str(pitch))
+            if self.unpitched_channels:
+                print("rbp command")
+                self.mpv.command("af-command", "rbp", "pitch", str(pitch), "rubberband")
+            else:
+                self.mpv.command("af-command", "rb", "set-pitch", str(pitch))
             self.pitch = pitch
 
     def set_channel(self, channel, value, defer=False):
@@ -245,10 +255,21 @@ class Player(object):
         else:
             expr_l = "c0=%f*c0" % sv
             expr_r = "c1=%f*c1" % sv
+            expr_l2 = ""
+            expr_r2 = ""
             for i, v in enumerate(self.volumes):
-                expr_l += "+%f*c%d" % (v*sv, 2*i+2)
-                expr_r += "+%f*c%d" % (v*sv, 2*i+3)
-            expr = "stereo|%s|%s" % (expr_l, expr_r)
+                if i not in self.unpitched_channels:
+                    expr_l += "+%f*c%d" % (v*sv, 2*i+2)
+                    expr_r += "+%f*c%d" % (v*sv, 2*i+3)
+                else:
+                    expr_l2 += "+%f*c%d" % (v*sv, 2*i+2)
+                    expr_r2 += "+%f*c%d" % (v*sv, 2*i+3)
+
+            if not self.unpitched_channels:
+                expr = "stereo|%s|%s" % (expr_l, expr_r)
+            else:
+                expr = "4C|%s|%s|c2=%s|c3=%s" % (expr_l, expr_r, expr_l2[1:], expr_r2[1:])
+
         filters = '@lavfi:lavfi="pan=%s"' % expr
         self.last_audio_reconfig = time.time()
         self.mpv.command("af", "add", filters)
